@@ -25,3 +25,17 @@ variable "bastion_sg_description" {
 variable "mongodb_ports_vpn" {
     default =  [22, 27017]
 }
+
+variable "redis_ports_vpn" {
+    default =  [22, 5679]
+}
+
+variable "mysql_ports_vpn" {
+    default =  [22, 3306]
+}
+
+variable "rabbitmq_ports_vpn" {
+    default =  [22, 5672]
+}
+
+ 

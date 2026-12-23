@@ -1,20 +1,20 @@
 module "backend-alb" {
-    source = "terraform-aws-modules/alb/aws"
-    version = "9.16.0"
-    internal = true
-    name = "${var.project}-${var.environment}-backend-alb"
-    vpc_id = local.vpc_id
-    subnets = local.private_subnet_ids
-    create_security_group = false
-    security_groups = [local.backend_alb_sg_id]
-    enable_deletion_protection = true
+  source = "terraform-aws-modules/alb/aws"
+  version = "9.16.0"
+  internal = true
+  name = "${var.project}-${var.environment}-backend-alb"
+  vpc_id = local.vpc_id
+  subnets = local.private_subnet_ids
+  create_security_group = false
+  security_groups = [local.backend_alb_sg_id]
+  enable_deletion_protection = true
     
-    tags = merge (
-        local.common_tags ,
-        {
-            Name = "${var.project}-${var.environment}-backend-alb" 
-        }
-    )
+  tags = merge (
+    local.common_tags ,
+    {
+      Name = "${var.project}-${var.environment}-backend-alb" 
+    }
+  )
 }    
 
 
@@ -33,3 +33,15 @@ resource "aws_lb_listener" "backend-alb" {
     }
   }
 } 
+
+resource "aws_route53_record" "backend_alb" {
+  zone_id = var.zone_id
+  name    = "*.backend-dev.${var.zone_name}"
+  type    = "A"
+
+  alias {
+    name                   = module.backend_alb.dns_name
+    zone_id                = module.backend_alb.zone_id # This  is zone id of alb
+    evaluate_target_health = true
+  }
+}
