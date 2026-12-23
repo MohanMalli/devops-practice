@@ -7,7 +7,8 @@ resource "aws_instance" "mongodb" {
 
  tags = merge (
 
-    local.common_tags, {
+  local.common_tags, 
+    {
       Name = "${var.project}-${var.environment}-mongodb"
     }
 
@@ -16,23 +17,34 @@ resource "aws_instance" "mongodb" {
 
 # null resource
 resource "terraform_data" "mongodb" {
-    triggers_replace = [aws_instance_mongodb.id]
+  triggers_replace = [aws_instance.mongodb.id]
 
-    provisioner "file" {
-        source = "bootstrap.sh"
-        destination = "/tmp/bootstarp.sh"
-    }
+  provisioner "file" {
+    source = "bootstrap.sh"
+    destination = "/tmp/bootstrap.sh"
+  }
     
-    connection { 
-        type = "ssh"
-        user = "ec2-user"
-        password = "DevOps321"
-        host = aws_instance.mongodb.private_ip
-    }
+  connection { 
+    type = "ssh"
+    user = "ec2-user"
+    password = "DevOps321"
+    host = aws_instance.mongodb.private_ip
+  }
 
-    provisioner "remote_exec" {
-        inline = [ "chmod +x /tmp/bootstarp.sh" , 
-                   "sudo sh /tmp/bootstarp.sh mongodb" ]
-    }
+  provisioner "remote-exec" {
+    inline = [ 
+      "chmod +x /tmp/bootstarp.sh" , 
+      "sudo sh /tmp/bootstarp.sh mongodb ${var.environment} " 
+    ]
+  }
   
+}
+
+resource "aws_route53_record" "mongodb" {
+  zone_id = var.zone_id
+  name    = "mongodb-${var.environment}.${var.zone_name}" #mongodb-dev.malli.sbs
+  type    = "A"
+  ttl     = 1
+  records = [aws_instance.mongodb.private_ip]
+  allow_overwrite = true
 }
