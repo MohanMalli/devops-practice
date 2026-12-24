@@ -19,7 +19,10 @@ resource "aws_instance" "mongodb" {
 resource "terraform_data" "mongodb" {
   triggers_replace = [aws_instance.mongodb.id]
 
- 
+  provisioner "file" {
+    source      = "bootstrap.sh"
+    destination = "/tmp/bootstrap.sh"
+  }
     
   connection { 
     type = "ssh"
@@ -30,8 +33,8 @@ resource "terraform_data" "mongodb" {
 
   provisioner "remote-exec" {
     inline = [ 
-      "chmod +x /tmp/bootstarp.sh" , 
-      "sudo sh /tmp/bootstarp.sh mongodb ${var.environment} " 
+      "chmod +x /tmp/bootstrap.sh" , 
+      "sudo sh /tmp/bootstrap.sh mongodb ${var.environment} " 
     ]
   }
   
