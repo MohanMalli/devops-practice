@@ -84,6 +84,95 @@ resource "terraform_data" "redis" {
   
 }
 
+# mysql
+
+resource "aws_instance" "mysql" {
+  ami           = local.ami_id
+  instance_type = "t3.micro"
+  vpc_security_group_ids = [local.mysql_sg_id]
+  subnet_id = local.database_subnet_id
+  
+
+ tags = merge (
+
+  local.common_tags, 
+    {
+      Name = "${var.project}-${var.environment}-mysql"
+    }
+
+  )
+}
+
+# null resource
+resource "terraform_data" "mysql" {
+  triggers_replace = [aws_instance.mysql.id]
+
+  provisioner "file" {
+    source      = "bootstrap.sh"
+    destination = "/tmp/bootstrap.sh"
+  }
+    
+  connection { 
+    type = "ssh"
+    user = "ec2-user"
+    password = "DevOps321"
+    host = aws_instance.mysql.private_ip
+  }
+
+  provisioner "remote-exec" {
+    inline = [ 
+      "chmod +x /tmp/bootstrap.sh" , 
+      "sudo sh /tmp/bootstrap.sh mysql ${var.environment} " 
+    ]
+  }
+  
+}
+
+# rabbitmq
+
+resource "aws_instance" "rabbitmq" {
+  ami           = local.ami_id
+  instance_type = "t3.micro"
+  vpc_security_group_ids = [local.rabbitmq_sg_id]
+  subnet_id = local.database_subnet_id
+  
+
+ tags = merge (
+
+  local.common_tags, 
+    {
+      Name = "${var.project}-${var.environment}-rabbitmq"
+    }
+
+  )
+}
+
+# null resource
+resource "terraform_data" "rabbitmq" {
+  triggers_replace = [aws_instance.rabbitmq.id]
+
+  provisioner "file" {
+    source      = "bootstrap.sh"
+    destination = "/tmp/bootstrap.sh"
+  }
+    
+  connection { 
+    type = "ssh"
+    user = "ec2-user"
+    password = "DevOps321"
+    host = aws_instance.rabbitmq.private_ip
+  }
+
+  provisioner "remote-exec" {
+    inline = [ 
+      "chmod +x /tmp/bootstrap.sh" , 
+      "sudo sh /tmp/bootstrap.sh rabbitmq ${var.environment} " 
+    ]
+  }
+  
+}
+
+
 # mongodb r53
 
 resource "aws_route53_record" "mongodb" {
@@ -103,5 +192,27 @@ resource "aws_route53_record" "redis" {
   type    = "A"
   ttl     = 1
   records = [aws_instance.redis.private_ip]
+  allow_overwrite = true
+}
+
+# mysql r53
+
+resource "aws_route53_record" "mysql" {
+  zone_id = var.zone_id
+  name    = "mysql-${var.environment}.${var.zone_name}" #mysql-dev.malli.sbs
+  type    = "A"
+  ttl     = 1
+  records = [aws_instance.mysql.private_ip]
+  allow_overwrite = true
+}
+
+# rabbitmq r53
+
+resource "aws_route53_record" "rabbitmq" {
+  zone_id = var.zone_id
+  name    = "rabbitmq-${var.environment}.${var.zone_name}" #rabbitmq-dev.malli.sbs
+  type    = "A"
+  ttl     = 1
+  records = [aws_instance.rabbitmq.private_ip]
   allow_overwrite = true
 }
