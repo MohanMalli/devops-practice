@@ -40,11 +40,68 @@ resource "terraform_data" "mongodb" {
   
 }
 
+# redis 
+
+resource "aws_instance" "redis" {
+  ami           = local.ami_id
+  instance_type = "t3.micro"
+  vpc_security_group_ids = [local.redis_sg_id]
+  subnet_id = local.database_subnet_id
+  
+
+ tags = merge (
+
+  local.common_tags, 
+    {
+      Name = "${var.project}-${var.environment}-redis"
+    }
+
+  )
+}
+
+# null resource
+resource "terraform_data" "redis" {
+  triggers_replace = [aws_instance.redis.id]
+
+  provisioner "file" {
+    source      = "bootstrap.sh"
+    destination = "/tmp/bootstrap.sh"
+  }
+    
+  connection { 
+    type = "ssh"
+    user = "ec2-user"
+    password = "DevOps321"
+    host = aws_instance.redis.private_ip
+  }
+
+  provisioner "remote-exec" {
+    inline = [ 
+      "chmod +x /tmp/bootstrap.sh" , 
+      "sudo sh /tmp/bootstrap.sh redis ${var.environment} " 
+    ]
+  }
+  
+}
+
+# mongodb r53
+
 resource "aws_route53_record" "mongodb" {
   zone_id = var.zone_id
   name    = "mongodb-${var.environment}.${var.zone_name}" #mongodb-dev.malli.sbs
   type    = "A"
   ttl     = 1
   records = [aws_instance.mongodb.private_ip]
+  allow_overwrite = true
+}
+
+# redis r53
+
+resource "aws_route53_record" "redis" {
+  zone_id = var.zone_id
+  name    = "redis-${var.environment}.${var.zone_name}" #redis-dev.malli.sbs
+  type    = "A"
+  ttl     = 1
+  records = [aws_instance.redis.private_ip]
   allow_overwrite = true
 }
