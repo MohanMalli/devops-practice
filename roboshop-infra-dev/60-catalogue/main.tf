@@ -17,7 +17,7 @@ resource "aws_lb_target_group" "catalogue" {
 
 
 resource "aws_instance" "catalogue" {
-  ami           = "local.ami_id"
+  ami           = local.ami_id
   instance_type = "t3.micro"
   vpc_security_group_ids = [ local.catalogue_sg_id ] 
   subnet_id = "local.private_subnet_ids"
@@ -162,7 +162,7 @@ resource "aws_autoscaling_group" "catalogue" {
 }
  
 resource "aws_autoscaling_policy" "catalogue" {
-  autoscaling_group_name = "aws_autoscaling_group.catalogue.name"
+  autoscaling_group_name = aws_autoscaling_group.catalogue.name
   name                   = "${var.project}-${var.environment}-catalogue"
   policy_type            = "TargetTrackingScaling"
   target_tracking_configuration {
