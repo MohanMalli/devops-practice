@@ -127,7 +127,7 @@ resource "aws_autoscaling_group" "catalogue" {
   desired_capacity          = 1
   target_group_arns         = [aws_lb_target_group.catalogue.arn]
   
-  vpc_zone_identifier       = local.private_subnet.ids
+  vpc_zone_identifier       = local.private_subnet_ids
 
   launch_template {
     id      = aws_launch_template.catalogue.id
@@ -174,7 +174,7 @@ resource "aws_autoscaling_policy" "catalogue" {
 }
 
 resource "aws_lb_listener_rule" "catalogue" {
-  listener_arn = local.backend_lb_listener.arn
+  listener_arn = local.backend_alb_listener_arn
   priority     = 10
 
   action {
