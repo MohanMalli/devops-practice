@@ -1,8 +1,8 @@
-module "backend-alb" {
+module "backend_alb" {
   source = "terraform-aws-modules/alb/aws"
   version = "9.16.0"
   internal = true
-  name = "${var.project}-${var.environment}-backend-alb"
+  name = "${var.project}-${var.environment}-backend_alb"
   vpc_id = local.vpc_id
   subnets = local.private_subnet_ids
   create_security_group = false
@@ -12,14 +12,14 @@ module "backend-alb" {
   tags = merge (
     local.common_tags ,
     {
-      Name = "${var.project}-${var.environment}-backend-alb" 
+      Name = "${var.project}-${var.environment}-backend_alb" 
     }
   )
 }    
 
 
-resource "aws_lb_listener" "backend-alb" {
-  load_balancer_arn = module.backend-alb.arn
+resource "aws_lb_listener" "backend_alb" {
+  load_balancer_arn = module.backend_alb.arn
   port = "80"
   protocol = "HTTP"
 
@@ -34,14 +34,14 @@ resource "aws_lb_listener" "backend-alb" {
   }
 } 
 
-resource "aws_route53_record" "backend-alb" {
+resource "aws_route53_record" "backend_alb" {
   zone_id = var.zone_id
   name    = "*.backend-dev.${var.zone_name}"
   type    = "A"
 
   alias {
-    name                   = module.backend-alb.dns_name
-    zone_id                = module.backend-alb.zone_id # This  is zone id of alb
+    name                   = module.backend_alb.dns_name
+    zone_id                = module.backend_alb.zone_id # This  is zone id of alb
     evaluate_target_health = true
   }
 }
